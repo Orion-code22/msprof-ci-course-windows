@@ -100,7 +100,7 @@ if ($LASTEXITCODE -ne 0) { throw '上一条程序返回非零，请先查看错�
 <tarfile列表包含profiler.py、native_sum.exe、manifest.json>
 ```
 
-结果不同时：找不到build/native_sum时先确认编译成功；命令在练习仓库根目录运行。
+结果不同时：找不到build\native_sum.exe时先确认本机MSVC编译成功；命令应在练习仓库根目录执行。云端Linux对应build/native_sum。
 
 ### 4. 保存并推送本章改动
 

@@ -54,7 +54,7 @@ if ($LASTEXITCODE -ne 0) { throw '上一条程序返回非零，请先查看错�
 ```
 
 
-预期：clone显示克隆进度；pwd指向本地练习目录；ls有README.md；status显示main。
+预期：clone显示进度；Get-Location指向本地练习目录；Get-ChildItem列出README.md；status显示main。
 
 输出示意，以实际编号、架构、SHA与耗时为准：
 
@@ -70,7 +70,7 @@ README.md
 
 ## 本章验收
 
-pwd显示练习目录，git status显示main。
+Get-Location显示练习目录，git status显示main。
 
 ## 想一想
 

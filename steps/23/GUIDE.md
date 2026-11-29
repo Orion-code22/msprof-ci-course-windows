@@ -93,7 +93,7 @@ if ($LASTEXITCODE -ne 0) { throw '原生程序执行失败。' }
 20
 ```
 
-结果不同时：缺少c++时先准备系统编译器；error指向summary.Copy-Itemp时先修第一处语法错误。跨平台执行错误则核对系统、CPU与运行库。
+结果不同时：找不到cl.exe时，先按准备页初始化当前Developer PowerShell；错误指向summary.cpp时先修第一处语法错误。系统、CPU和运行库不匹配时不要运行其他平台的程序。
 
 ### 4. 保存并推送本章改动
 

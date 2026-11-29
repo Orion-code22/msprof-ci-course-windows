@@ -29,14 +29,14 @@
       },
       {
         "kind": "web",
-        "title": "把安装任务交给Codex",
+        "title": "把执行步骤交给Codex",
         "actions": [
-          "在教材根目录打开WINDOWS_SETUP_FOR_CODEX.md。",
-          "将里面“给Codex的任务”整段交给公司电脑上的Codex。",
-          "安装完后重新打开PowerShell，按后面步骤验收；网页授权、管理员操作和重启由你完成。"
+          "在教材根目录打开WINDOWS_EXECUTION_STEPS.md。",
+          "把这份执行步骤交给公司电脑上的Codex，按检测、安装缺项、配置和验收的顺序执行；WINDOWS_SETUP_FOR_CODEX.md补充范围。",
+          "安装后按步骤实际验收UT与编译，停在第23章；不提前打包或提交PR。"
         ],
         "expected": "Codex先检查现有环境，只补缺项，不操作你的PR。",
-        "url": "WINDOWS_SETUP_FOR_CODEX.md"
+        "url": "WINDOWS_EXECUTION_STEPS.md"
       },
       {
         "kind": "terminal",

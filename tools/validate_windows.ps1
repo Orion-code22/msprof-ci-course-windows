@@ -38,6 +38,18 @@ foreach ($page in @($pages.setup, $pages.resume)) {
 }
 Write-Host "PASS native PowerShell parsing: $count command blocks"
 
+# Installation instructions are parsed on both shells, never installed on CI.
+$runbook = Get-Content (Join-Path $root 'WINDOWS_EXECUTION_STEPS.md') -Raw -Encoding UTF8
+$blocks = [regex]::Matches($runbook, '```powershell\r?\n(.*?)\r?\n```', [System.Text.RegularExpressions.RegexOptions]::Singleline)
+if ($blocks.Count -lt 8) { throw 'The numbered Windows runbook is incomplete' }
+foreach ($block in $blocks) {
+    $tokens = $null; $parseErrors = $null
+    [System.Management.Automation.Language.Parser]::ParseInput($block.Groups[1].Value, [ref]$tokens, [ref]$parseErrors) | Out-Null
+    if ($parseErrors.Count) { throw "Installation runbook syntax: $parseErrors" }
+    $count++
+}
+Write-Host "PASS installation runbook syntax: $($blocks.Count) blocks; installer execution remains an onsite task"
+
 # Prepare MSVC using the same displayed setup block; it changes only this process.
 Invoke-Block $pages.setup.steps[3].command
 

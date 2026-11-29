@@ -7,7 +7,7 @@
 1. 点本仓库绿色 **Code → Download ZIP**。
 2. 解压，把最外层教材文件夹改名为 **msprof-ci-course-windows**，放到 **D:\CI**。不要只拖出index.html。
 3. 确认 `D:\CI\msprof-ci-course-windows\index.html` 存在，双击打开。课件离线可读，GitHub、依赖安装和镜像下载需要联网。
-4. 把 [WINDOWS_SETUP_FOR_CODEX.md](WINDOWS_SETUP_FOR_CODEX.md) 的任务段交给公司电脑上的Codex，检测并准备环境。
+4. 把 [WINDOWS_EXECUTION_STEPS.md](WINDOWS_EXECUTION_STEPS.md) 交给公司电脑上的Codex，按检测、安装、配置、验收的顺序执行；[安装任务说明](WINDOWS_SETUP_FOR_CODEX.md)补充范围与要求。
 5. 在HTML首页点 **从第24章开始**。先完成换电脑接续，只验收前23章的UT和编译，再亲手学习第24章打包。
 
 教材目录：`D:\CI\msprof-ci-course-windows`。
@@ -23,6 +23,8 @@
 - `validation/REPORT.md`：实际验证范围和真实GitHub运行链接。
 
 GitHub只执行根目录的教材验证workflow。steps中的workflow是教学资料，不会同时自动运行。练习PR只在myprof-ci-02里逐章执行。
+
+明天可以直接对Codex说：**“请读取教材根目录WINDOWS_EXECUTION_STEPS.md，逐步配置Windows并验收，保留已有仓库，停在第23章结束，不替我完成第24章或提交PR。”**
 
 本机命令是PowerShell，兼容Windows PowerShell 5.1和PowerShell 7；云端主线是Linux及真实ARM Runner。Windows包与Linux包分别生成、分别验证，不能互换二进制文件。
 

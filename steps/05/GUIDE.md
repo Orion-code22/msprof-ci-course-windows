@@ -41,7 +41,7 @@ if ($LASTEXITCODE -ne 0) { throw '上一条程序返回非零，请先查看错�
 ```
 
 
-预期：printf写入文件通常无输出；diff应显示新增的中文行。
+预期：Add-Content写入通常无输出；git diff显示新增的中文行。
 
 输出示意，以实际编号、架构、SHA与耗时为准：
 

@@ -64,7 +64,7 @@ def validate(actionlint=None):
         assert source['text']
         for block in source['blocks']:
             assert all(1 <= number <= 36 for number in block['lessons'])
-    for relative in ['WINDOWS_SETUP_FOR_CODEX.md', 'README.md', 'data/windows.js', 'requirements.txt']:
+    for relative in ['WINDOWS_SETUP_FOR_CODEX.md', 'WINDOWS_EXECUTION_STEPS.md', 'README.md', 'data/windows.js', 'requirements.txt']:
         assert (ROOT / relative).is_file()
     for file in [ROOT / 'data/course.js', ROOT / 'assets/app.js', ROOT / 'data/windows.js']:
         text = file.read_text(encoding='utf-8')

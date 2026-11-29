@@ -202,13 +202,13 @@
           "kind": "terminal",
           "title": "在终端克隆并进入",
           "command": "$ErrorActionPreference = 'Stop'\nNew-Item -ItemType Directory -Force -Path 'D:\\CI' | Out-Null\nSet-Location 'D:\\CI'\ngit clone https://github.com/Orion-code22/myprof-ci-02.git\nif ($LASTEXITCODE -ne 0) { throw '上一条程序返回非零，请先查看错误。' }\nSet-Location 'myprof-ci-02'\nGet-Location\nGet-ChildItem -Force\ngit status --short --branch\nif ($LASTEXITCODE -ne 0) { throw '上一条程序返回非零，请先查看错误。' }\n",
-          "expected": "clone显示克隆进度；pwd指向本地练习目录；ls有README.md；status显示main。",
+          "expected": "clone显示进度；Get-Location指向本地练习目录；Get-ChildItem列出README.md；status显示main。",
           "output": "Cloning into 'myprof-ci-02'...\n<克隆进度>\nD:\\CI\\myprof-ci-02\nREADME.md\n## main...origin/main",
           "error": "目录已存在时先核对其中是否就是本仓库；是的话直接cd进入，不删除目录重新克隆。网络失败则先确认网页能打开本仓库。",
           "shell_hint": "本机 PowerShell"
         }
       ],
-      "check": "pwd显示练习目录，git status显示main。",
+      "check": "Get-Location显示练习目录，git status显示main。",
       "question": "origin指哪一份仓库？",
       "answer": "指clone时取得代码的GitHub远端，不是本机目录名。",
       "nodes": [
@@ -318,7 +318,7 @@
           "kind": "terminal",
           "title": "给README加一行并查看",
           "command": "$ErrorActionPreference = 'Stop'\nSet-Location 'D:\\CI\\myprof-ci-02'\nAdd-Content -LiteralPath README.md -Value \"`n我的第一次CI练习。`n\" -Encoding UTF8\ngit diff -- README.md\nif ($LASTEXITCODE -ne 0) { throw '上一条程序返回非零，请先查看错误。' }\n",
-          "expected": "printf写入文件通常无输出；diff应显示新增的中文行。",
+          "expected": "Add-Content写入通常无输出；git diff显示新增的中文行。",
           "output": "+我的第一次CI练习。",
           "error": "先进入命令指定的目录，确认对应文件已在本地。",
           "shell_hint": "本机 PowerShell"
@@ -1981,7 +1981,7 @@
           "command": "$ErrorActionPreference = 'Stop'\nSet-Location 'D:\\CI\\myprof-ci-02'\nNew-Item -ItemType Directory -Force -Path 'build' | Out-Null\nRemove-Item -LiteralPath '.\\build\\native_sum.exe' -ErrorAction SilentlyContinue\ncl.exe /nologo /EHsc /MT /Febuild\\native_sum.exe /Fobuild\\summary.obj summary.cpp\nif ($LASTEXITCODE -ne 0) { throw '编译失败，先修复错误。' }\n& '.\\build\\native_sum.exe'\nif ($LASTEXITCODE -ne 0) { throw '原生程序执行失败。' }\n",
           "expected": "mkdir和编译成功通常无输出，最后执行程序时显示20。",
           "output": "20",
-          "error": "缺少c++时先准备系统编译器；error指向summary.Copy-Itemp时先修第一处语法错误。跨平台执行错误则核对系统、CPU与运行库。",
+          "error": "找不到cl.exe时，先按准备页初始化当前Developer PowerShell；错误指向summary.cpp时先修第一处语法错误。系统、CPU和运行库不匹配时不要运行其他平台的程序。",
           "shell_hint": "本机 Developer PowerShell（已准备 cl.exe）"
         },
         {
@@ -2090,7 +2090,7 @@
           "command": "$ErrorActionPreference = 'Stop'\nSet-Location 'D:\\CI\\myprof-ci-02'\nNew-Item -ItemType Directory -Force -Path 'build' | Out-Null\nRemove-Item -LiteralPath '.\\build\\native_sum.exe' -ErrorAction SilentlyContinue\ncl.exe /nologo /EHsc /MT /Febuild\\native_sum.exe /Fobuild\\summary.obj summary.cpp\nif ($LASTEXITCODE -ne 0) { throw '编译失败，先修复错误。' }\n& '.\\build\\native_sum.exe'\nif ($LASTEXITCODE -ne 0) { throw '原生程序执行失败。' }\n& 'D:\\CI\\msprof-ci-course-windows\\.venv\\Scripts\\python.exe' package_artifact.py\nif ($LASTEXITCODE -ne 0) { throw '上一条程序返回非零，请先查看错误。' }\n& 'D:\\CI\\msprof-ci-course-windows\\.venv\\Scripts\\python.exe' -m tarfile -l 'dist\\package.tar.gz'\nif ($LASTEXITCODE -ne 0) { throw '上一条程序返回非零，请先查看错误。' }\n",
           "expected": "先输出20，再创建dist\\package.tar.gz；列表里恰好有profiler.py、native_sum.exe、manifest.json。",
           "output": "20\n已创建 dist/package.tar.gz\n<本机Windows、实际CPU及source_sha清单>\n<tarfile列表包含profiler.py、native_sum.exe、manifest.json>",
-          "error": "找不到build/native_sum时先确认编译成功；命令在练习仓库根目录运行。",
+          "error": "找不到build\\native_sum.exe时先确认本机MSVC编译成功；命令应在练习仓库根目录执行。云端Linux对应build/native_sum。",
           "shell_hint": "本机 Developer PowerShell（已准备 cl.exe）"
         },
         {
