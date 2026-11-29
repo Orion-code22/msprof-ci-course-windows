@@ -2,7 +2,9 @@
 import argparse
 import hashlib
 import json
+import shutil
 import subprocess
+import tempfile
 from pathlib import Path
 
 import yaml
@@ -41,7 +43,22 @@ def validate(actionlint=None):
                 assert 'mkdir -p' not in step['command'] and '\nsource ' not in step['command']
     workflows.append(ROOT / 'steps/13/failure-ci.yml')
     if actionlint:
-        subprocess.run([str(actionlint), '-shellcheck=', *map(str, workflows)], check=True)
+        # Each chapter is a standalone future repository. Resolve its local
+        # workflow_call references against that chapter, not this textbook root.
+        with tempfile.TemporaryDirectory(prefix='course-actionlint-') as directory:
+            for lesson in course['lessons']:
+                source = ROOT / 'steps' / ('%02d' % lesson['id'])
+                if not (source / '.github/workflows').exists():
+                    continue
+                project = Path(directory) / ('%02d' % lesson['id'])
+                shutil.copytree(source / '.github', project / '.github')
+                subprocess.run(['git', 'init', '-q', '-b', 'main', str(project)], check=True)
+                files = sorted((project / '.github/workflows').glob('*.yml'))
+                if lesson['id'] == 13:
+                    shutil.copyfile(source / 'failure-ci.yml', project / 'failure-ci.yml')
+                    files.append(project / 'failure-ci.yml')
+                subprocess.run([str(actionlint.resolve()), '-shellcheck=', *map(str, files)], cwd=project, check=True)
+        subprocess.run([str(actionlint.resolve()), '-shellcheck=', *map(str, (ROOT / '.github/workflows').glob('*.yml'))], cwd=ROOT, check=True)
     reference = json.loads((ROOT / 'data/reference.js').read_text(encoding='utf-8')[len('window.CI_REFERENCE = '):].rstrip(';\n'))
     for source in reference['sources']:
         assert source['text']
