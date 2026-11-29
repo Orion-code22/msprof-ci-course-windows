@@ -2,6 +2,8 @@
 
 这是独立的 Windows 教材。全部36章、HTML、SVG、AI概念图、完整示例和原workflow对照都在这个仓库中。现有Mac教材与练习目录保持不变。
 
+[最新真实验证](https://github.com/Orion-code22/msprof-ci-course-windows/actions/runs/46272415630)的8个任务全部成功，包含两种PowerShell、Windows Chrome、Linux x86与ARM。安装步骤的命令已在两种PowerShell中解析检查；公司电脑上的实际安装仍需现场执行。详细范围见[验证记录](validation/REPORT.md)。
+
 ## 明天怎么用
 
 1. 点本仓库绿色 **Code → Download ZIP**。
