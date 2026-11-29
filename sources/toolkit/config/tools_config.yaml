@@ -1,0 +1,234 @@
+# ============================================================
+# 全局配置：所有构建、归档与发布任务共用。
+# 修改本节会影响所有工具的 OBS 访问和制品路径。
+# ============================================================
+global:
+  # OBS 服务端点，决定访问的华为云区域。
+  obs_endpoint: obs.cn-north-4.myhuaweicloud.com
+
+  # 正式构建的 OBS 桶名；制品和 manifest 均上传至此。
+  obs_bucket: mindstudio-pkg
+
+  # dry-run 模式的 OBS 桶名，目录结构与正式桶一致。
+  # 当前使用独立的 mindstudio-pr 桶，避免调试制品进入正式归档。
+  obs_bucket_debug: mindstudio-pr
+
+  # 日常构建归档的路径前缀。完整路径格式：
+  #   obs://<obs_bucket>/<obs_prefix_daily>/<branch>/YYYY-MM/<archive_subdir>/<tool_name>/<arch>/
+  # <archive_subdir> 为 YYYYMMDD_HHMM 时间戳或上游构建号 BUILDNUMBER。
+  obs_prefix_daily: daily
+
+  # tag 分支归档路径前缀，与 daily 同级。分支名以 "tag" 开头时使用。
+  # 完整路径格式：
+  #   obs://<obs_bucket>/<obs_prefix_tag>/<branch>/YYYY-MM/<archive_subdir>/<tool_name>/<arch>/
+  obs_prefix_tag: tag
+
+  # PR 构建归档路径前缀。
+  # 当前 PR 构建不会由当前工程归档至 OBS，由后续上级华为云任务处理上传 OBS；保留该字段以支持后续启用。
+  obs_prefix_pr: pr
+
+# ============================================================
+# 工具配置：每个顶级 key 对应一个构建任务，key 即为流水线传入的 tool_name。
+# 普通工具未命中专属 Job 时使用 BaseBuilder 通用构建流程；docs、end、publish
+# 等任务使用专属 Job，可不包含源码构建字段。
+#
+# 通用字段说明：
+# 字段                                必填  不配置的默认行为               说明
+# ----------------------------------  ----  -------------------------     ------------------------------------------------
+# repo_url                            是    NA                            源码 Git 仓库地址，构建时浅克隆。
+# internal_middleware                 否    false                         内部中间件编译验证；true 时不传版本参数且不收集、上传制品。
+# version_args                        否    --version {build_version}     传给 build.py 的版本参数模板；支持 {whl_version}、{build_version} 占位符。
+# build_python_version                否    按非Python工程处理            为每个列出的 Python 版本执行一次构建；缺失时视为非 Python 工程，只构建一次。
+# test_python_version                 否    用系统 Python 跑UT            PR UT 执行 build.py test 时使用的单个 Python 版本。
+# build_args                          否    无额外参数                    原样追加给 build.py 的额外构建参数。
+# test_args                           否    无额外参数                    原样追加给 build.py test 的额外参数。
+# pr_python_version                   否    按build_python_version遍历    PR 构建只使用该版本执行一次，覆盖多版本遍历；仅影响 PR 构建。
+# parallel_python_build               否    多 Python 版本串行执行        仅正式多版本构建有效：true 为全并发，正整数 N 为最多并发 N 个版本。
+# parallel_python_build_retry_serial  否    失败不串行重试                并发构建失败后，待其他任务结束再串行重试失败版本；false 时保持快速失败。
+# glibc_check_excludes                否    全部检查，无例外              check-glibc 校验豁免的制品 glob 模式，每项转为一条 -x 参数；仅用于已确认的外部预编译制品。
+# ============================================================
+
+
+# ============================================================
+# 算子工具
+# ============================================================
+
+mskl:
+  repo_url: https://gitcode.com/Ascend/mskl.git
+  # 生成符合 PEP 440 的 wheel 版本号。
+  version_args: "--version={whl_version}"
+  build_python_version: ["3.8"]
+  test_python_version: "3.11"
+
+msopgen:
+  repo_url: https://gitcode.com/Ascend/msopgen.git
+  version_args: "--version={whl_version}"
+  build_python_version: ["3.8"]
+  test_python_version: "3.11"
+
+mskpp:
+  repo_url: https://gitcode.com/Ascend/mskpp.git
+  version_args: "--version={whl_version}"
+  build_python_version: ["3.8"]
+  test_python_version: "3.11"
+
+msopprof:
+  repo_url: https://gitcode.com/Ascend/msopprof.git
+  build_python_version: ["3.8"]
+  test_python_version: "3.11"
+
+mssanitizer:
+  repo_url: https://gitcode.com/Ascend/mssanitizer.git
+  build_python_version: ["3.8"]
+  test_python_version: "3.11"
+
+msdebug:
+  repo_url: https://gitcode.com/Ascend/msdebug.git
+  build_python_version: ["3.8"]
+  test_python_version: "3.11"
+
+msoptuner:
+  repo_url: https://gitcode.com/Ascend/msoptuner.git
+  build_python_version: ["3.8"]
+  test_python_version: "3.11"
+
+msopcom:
+  repo_url: https://gitcode.com/Ascend/msopcom.git
+  # 内部中间件仓只执行构建和 UT 验证，不传版本参数，也不收集或上传制品。
+  internal_middleware: true
+  build_python_version: ["3.8"]
+  test_python_version: "3.11"
+
+msopmodeling:
+  repo_url: https://gitcode.com/Ascend/msopmodeling.git
+  version_args: "--version={whl_version}"
+  build_python_version: ["3.10"]
+  test_python_version: "3.11"
+
+mstx:
+  repo_url: https://gitcode.com/Ascend/mstx.git
+  version_args: "--version={whl_version}"
+  build_python_version: ["3.8"]
+  test_python_version: "3.11"
+
+msot:
+  repo_url: https://gitcode.com/Ascend/msot.git
+  version_args: "--build-version={build_version} --whl-version={whl_version}"
+  build_python_version: ["3.8"]
+  test_python_version: "3.11"
+
+# ============================================================
+# 训推工具
+# ============================================================
+
+msprof:
+  repo_url: https://gitcode.com/Ascend/msprof.git
+  build_python_version: ["3.8"]
+  test_python_version: "3.11"
+  # 下列文件来自 platform-profiler.run 外部预编译包，未使用 -static-libstdc++
+  # 链接，运行环境需具备 GCC 9 及以上版本，因此豁免 glibc 兼容性校验。
+  glibc_check_excludes:
+    - "*cca-ms-collector"
+    - "*libbinary_trace_parsers.so"
+    - "*libms_finalizer.so"
+    - "*libms_loader.so"
+    - "*platform_analysis.so"
+
+msprof-analyze:
+  repo_url: https://gitcode.com/Ascend/msprof-analyze.git
+  version_args: "--version={whl_version}"
+  build_python_version: ["3.8"]
+  test_python_version: "3.11"
+
+msprobe:
+  repo_url: https://gitcode.com/Ascend/msprobe.git
+  build_python_version: ["3.9", "3.10", "3.11", "3.12", "3.13", "3.14"]
+  # 仅构建列出的可选模块，参数由 msprobe 的 build.py 解析。
+  build_args: "-e include-mod=tb_graph_ascend,trend_analyzer,atb_probe"
+  version_args: "--version={whl_version}"
+  # 多版本正式构建全并发。每个版本使用独立源码副本，制品最终合并至
+  # code/artifacts/ 归档；dry-run 始终使用串行构建。
+  parallel_python_build: true
+  # 并发失败的版本在其他任务结束后串行重试一次，重试仍失败才使任务失败。
+  parallel_python_build_retry_serial: true
+  test_python_version: "3.11"
+  # xor_checksum 为外部扩展模块，豁免其 glibc 兼容性校验。
+  glibc_check_excludes:
+    - "*xor_checksum_ext.so"
+
+msmonitor-dyno:
+  repo_url: https://gitcode.com/Ascend/msmonitor.git
+  build_python_version: ["3.8"]
+  # 与 msmonitor-whl 共用源码仓，由该参数选择 dynolog 产物。
+  build_args: "-e dynolog=true"
+  test_python_version: "3.11"
+
+msmonitor-whl:
+  repo_url: https://gitcode.com/Ascend/msmonitor.git
+  build_python_version: ["3.9", "3.10", "3.11", "3.12", "3.13"]
+  # 与 msmonitor-dyno 共用源码仓，由该参数选择 wheel 产物。
+  build_args: "-e whl=true"
+  version_args: "--version={whl_version}"
+  # PR 门禁只构建 Python 3.9，正式构建仍覆盖 build_python_version 中的全部版本。
+  pr_python_version: "3.9"
+  test_python_version: "3.11"
+
+msmemscope:
+  repo_url: https://gitcode.com/Ascend/msmemscope.git
+  build_python_version: ["3.8"]
+  test_python_version: "3.11"
+
+msmodelslim:
+  repo_url: https://gitcode.com/Ascend/msmodelslim.git
+  version_args: "--version={whl_version}"
+  test_args: "-e full_ut=true"
+  build_python_version: ["3.8"]
+  test_python_version: "3.11"
+
+msmodeling:
+  repo_url: https://gitcode.com/Ascend/msmodeling.git
+  test_args: "--suite ci_gate"
+  build_python_version: ["3.10"]
+  test_python_version: "3.11"
+
+msagent:
+  repo_url: https://gitcode.com/Ascend/msagent.git
+  version_args: "--version={whl_version}"
+  build_python_version: ["3.11"]
+  test_python_version: "3.11"
+
+msboost:
+  repo_url: https://gitcode.com/Ascend/msboost.git
+  build_python_version: ["3.8"]
+  test_python_version: "3.11"
+
+msserviceprofiler:
+  repo_url: https://gitcode.com/Ascend/msserviceprofiler.git
+  build_python_version: ["3.8"]
+  test_python_version: "3.11"
+
+mspti:
+  repo_url: https://gitcode.com/Ascend/mspti.git
+  build_python_version: ["3.8"]
+  test_python_version: "3.11"
+
+mstt:
+  repo_url: https://gitcode.com/Ascend/mstt.git
+  build_python_version: ["3.8"]
+  test_python_version: "3.11"
+
+msit:
+  repo_url: https://gitcode.com/Ascend/msit.git
+  build_python_version: ["3.8"]
+  test_python_version: "3.11"
+
+docs:
+  # 文档同步任务：读取所有普通工具的 repo_url 并同步其文档，无源码构建字段。
+
+end:
+  # 构建收尾任务：无源码仓库和构建步骤。
+
+publish:
+  # 发布任务：读取环境变量 daily_dir_name 指定的 daily 归档，将制品从
+  # <tool_name>/<arch>/<filename> 重组为 <arch>/<filename>，再上传到环境变量
+  # release_path 指定的 release 路径。

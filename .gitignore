@@ -1,0 +1,8 @@
+.qa/
+.venv/
+__pycache__/
+.ruff_cache/
+build/
+dist/
+*.pyc
+.DS_Store

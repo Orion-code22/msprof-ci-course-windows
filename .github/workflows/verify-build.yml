@@ -1,0 +1,32 @@
+name: Verify Linux build
+on:
+  workflow_call:
+    inputs:
+      source_sha:
+        required: true
+        type: string
+      runner:
+        required: true
+        type: string
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ${{ inputs.runner }}
+    env:
+      SOURCE_SHA: ${{ inputs.source_sha }}
+      PYTHONUTF8: '1'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ inputs.source_sha }}
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+        with:
+          python-version: '3.11'
+      - run: python ci_entry.py build
+        working-directory: steps/32
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: mini-${{ runner.arch }}-${{ github.run_id }}-${{ github.run_attempt }}
+          path: steps/32/dist/package.tar.gz
+          if-no-files-found: error

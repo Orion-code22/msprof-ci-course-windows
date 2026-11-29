@@ -1,0 +1,36 @@
+{
+  ".pre-commit-config.yaml": {
+    "known_hashes": [
+      "06e2922cdae8d5284a1330f84b02a53e453903e0e1d21ccbd1b41e3f19016101",
+      "40ad585ee4a2babe7ef0a883dbf1ad899e3b04a7ede906afab903bbe3ac100d3"
+    ],
+    "body": "repos:\n  - repo: local\n    hooks:\n      - id: ruff\n        name: Ruff check\n        entry: python -m ruff check --config ruff.toml\n        language: python\n        additional_dependencies: [ruff==0.9.10]\n        types: [python]\n"
+  },
+  ".gitattributes": {
+    "known_hashes": [
+      "0a65e09715ee5f40d359ad96c2f1b417c20b29faf08b4c8b07cf77d9a83aa338"
+    ],
+    "body": "* text=auto\n*.py text eol=lf\n*.yml text eol=lf\n*.yaml text eol=lf\n"
+  },
+  "package_artifact.py": {
+    "known_hashes": [
+      "10a3f01b0b37ef751a870add32b80608e5740c1d6b627831e0ae4f68852e57ce",
+      "3c4f3fa3e37fa6ddd5021b60941d1c2b38defdc7a3d901ba5bcf3ba176ac874d"
+    ],
+    "body": "import json\nimport os\nimport platform\nimport tarfile\nfrom pathlib import Path\n\n# Windows 与 Linux 使用同一份源码，各自打包本机真正编译的程序。\nnative_name = 'native_sum.exe' if os.name == 'nt' else 'native_sum'\nfiles = [Path('profiler.py'), Path('build') / native_name]\nfor source in files:\n    if not source.is_file():\n        raise FileNotFoundError('请先成功编译，再打包：' + str(source))\nmanifest = {\n    'system': platform.system(),\n    'arch': platform.machine(),\n    'source_sha': os.environ.get('SOURCE_SHA', 'local-example'),\n}\nPath('build').mkdir(exist_ok=True)\nPath('build/manifest.json').write_text(json.dumps(manifest), encoding='utf-8')\nPath('dist').mkdir(exist_ok=True)\nwith tarfile.open('dist/package.tar.gz', 'w:gz') as archive:\n    for source in files + [Path('build/manifest.json')]:\n        archive.add(source, arcname=source.name)\nprint('已创建 dist/package.tar.gz')\nprint(manifest)\n"
+  },
+  "smoke_artifact.py": {
+    "known_hashes": [
+      "0bb66af002a43d373eaa1c53f1e618ff624a531cce2dc484ada99eebb835b339",
+      "3a1919a143c7c9b01225ff21c0842de50662c3675a38635961fa9a5eb26f65a8"
+    ],
+    "body": "import json\nimport os\nimport platform\nimport subprocess\nimport sys\nimport tarfile\nimport tempfile\nfrom pathlib import Path\n\nnative_name = 'native_sum.exe' if os.name == 'nt' else 'native_sum'\narchive_path = sys.argv[1] if len(sys.argv) > 1 else 'dist/package.tar.gz'\nwith tempfile.TemporaryDirectory() as directory:\n    target = Path(directory)\n    with tarfile.open(archive_path, 'r:gz') as archive:\n        expected = {'profiler.py', native_name, 'manifest.json'}\n        members = archive.getmembers()\n        if len(members) != 3 or {member.name for member in members} != expected:\n            raise ValueError('包内容不完整，或不是当前操作系统的程序')\n        for member in members:\n            if not member.isfile():\n                raise ValueError('unexpected archive member')\n            with archive.extractfile(member) as stream:\n                (target / member.name).write_bytes(stream.read())\n    manifest = json.loads((target / 'manifest.json').read_text(encoding='utf-8'))\n    assert manifest['system'] == platform.system(), '系统不匹配'\n    assert manifest['arch'] == platform.machine(), 'CPU 架构不匹配'\n    if os.environ.get('SOURCE_SHA'):\n        assert manifest['source_sha'] == os.environ['SOURCE_SHA'], '源码版本不匹配'\n    python_result = subprocess.check_output([sys.executable, 'profiler.py'], cwd=target, text=True)\n    binary = target / native_name\n    if os.name != 'nt':\n        binary.chmod(0o755)\n    native_result = subprocess.check_output([str(binary)], cwd=target, text=True)\n    assert python_result.strip() == 'total_us = 20'\n    assert native_result.strip() == '20'\n    print('SMOKE PASS:', manifest)\n"
+  },
+  "ci_entry.py": {
+    "known_hashes": [
+      "5b083e009d955b22eca701727c87c8a6112ac889ec76dfd965f1dd33a2f8e333",
+      "c152d493fd325a541441e9df53b2323e8ab938aa112b375d6321a9c6bc2d7fc3"
+    ],
+    "body": "import os\nimport subprocess\nimport sys\nfrom pathlib import Path\n\n\ndef run_stage(mode, archive='dist/package.tar.gz'):\n    if mode == 'build':\n        Path('build').mkdir(exist_ok=True)\n    if os.name == 'nt':\n        compile_command = [\n            'cl.exe', '/nologo', '/EHsc', '/MT',\n            '/Febuild\\\\native_sum.exe', '/Fobuild\\\\summary.obj', 'summary.cpp',\n        ]\n        binary = str(Path('build/native_sum.exe').resolve())\n    else:\n        compile_command = ['c++', '-std=c++11', 'summary.cpp', '-o', 'build/native_sum']\n        binary = str(Path('build/native_sum').resolve())\n    commands = {\n        'test': [[sys.executable, '-m', 'unittest', '-v']],\n        'build': [compile_command, [binary], [sys.executable, 'package_artifact.py']],\n        'smoke': [[sys.executable, 'smoke_artifact.py', archive]],\n    }\n    for command in commands[mode]:\n        print('统一入口调用:', ' '.join(command), flush=True)\n        subprocess.run(command, check=True)\n\n\nif __name__ == '__main__':\n    mode = sys.argv[1] if len(sys.argv) > 1 else 'test'\n    run_stage(mode, sys.argv[2] if len(sys.argv) > 2 else 'dist/package.tar.gz')\n"
+  }
+}

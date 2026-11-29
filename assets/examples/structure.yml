@@ -1,0 +1,6 @@
+name: first-ci
+steps:
+  - name: say hello
+    run: |
+      echo first
+      echo second

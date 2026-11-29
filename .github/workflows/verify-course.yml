@@ -1,0 +1,113 @@
+name: Verify Windows course
+on:
+  push:
+    branches: [main]
+    paths-ignore:
+      - 'README.md'
+      - 'validation/**'
+      - 'data/step-validation.js'
+  workflow_dispatch:
+permissions:
+  contents: read
+env:
+  PYTHONUTF8: '1'
+  PYTHONIOENCODING: utf-8
+  SOURCE_SHA: ${{ github.sha }}
+jobs:
+  static:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+        with:
+          python-version: '3.13'
+      - run: python -m pip install -r requirements.txt
+      - name: Install pinned actionlint and verify its checksum
+        run: |
+          mkdir -p "$RUNNER_TEMP/actionlint"
+          cd "$RUNNER_TEMP/actionlint"
+          curl -fsSLO https://github.com/rhysd/actionlint/releases/download/v1.7.12/actionlint_1.7.12_linux_amd64.tar.gz
+          curl -fsSLO https://github.com/rhysd/actionlint/releases/download/v1.7.12/actionlint_1.7.12_checksums.txt
+          sha256sum --check --ignore-missing actionlint_1.7.12_checksums.txt
+          tar -xzf actionlint_1.7.12_linux_amd64.tar.gz
+      - run: python tools/validate_course.py --actionlint "$RUNNER_TEMP/actionlint/actionlint"
+      - run: python -m ruff check --config steps/32/ruff.toml steps/32/*.py
+      - name: Run Docker lesson with real Linux containers
+        run: |
+          docker build -t windows-course-docker-check steps/22
+          docker run --rm windows-course-docker-check
+      - run: python tools/validate_programs.py
+  windows:
+    name: Windows ${{ matrix.shell }}
+    runs-on: windows-2022
+    strategy:
+      fail-fast: false
+      matrix:
+        shell: [powershell, pwsh]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+        with:
+          python-version: '3.13'
+      - run: python tools/windows_fixture.py
+      - name: Execute Windows PowerShell 5.1 command blocks
+        if: matrix.shell == 'powershell'
+        shell: powershell
+        run: .\tools\validate_windows.ps1
+      - name: Execute PowerShell 7 command blocks
+        if: matrix.shell == 'pwsh'
+        shell: pwsh
+        run: .\tools\validate_windows.ps1
+      - name: Check offline HTML in Windows Chrome
+        if: matrix.shell == 'pwsh'
+        shell: pwsh
+        env:
+          COURSE_PLAYWRIGHT_MODULE: ${{ github.workspace }}/.qa/browser/node_modules/playwright
+        run: |
+          npm install --prefix .qa/browser --no-save playwright@1.58.2
+          if ($LASTEXITCODE -ne 0) { throw 'Browser QA dependency install failed' }
+          node tools/check_browser.cjs
+          if ($LASTEXITCODE -ne 0) { throw 'Browser QA failed' }
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: windows-${{ matrix.shell }}-${{ github.run_id }}
+          path: |
+            .qa/windows-result.json
+            .qa/browser-result.json
+          if-no-files-found: error
+  unit:
+    runs-on: ubuntu-24.04
+    container:
+      image: python:3.11.14-bookworm
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - run: python3 ci_entry.py test
+        working-directory: steps/32
+  build:
+    needs: [static, unit]
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [ubuntu-24.04, ubuntu-24.04-arm]
+    uses: ./.github/workflows/verify-build.yml
+    with:
+      source_sha: ${{ github.sha }}
+      runner: ${{ matrix.runner }}
+  smoke:
+    needs: build
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [ubuntu-24.04, ubuntu-24.04-arm]
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+        with:
+          python-version: '3.11'
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          name: mini-${{ runner.arch }}-${{ github.run_id }}-${{ github.run_attempt }}
+          path: steps/32/incoming
+      - run: python ci_entry.py smoke incoming/package.tar.gz
+        working-directory: steps/32

@@ -1,0 +1,84 @@
+name: Mini CI
+on:
+  pull_request:
+    branches: [main]
+permissions:
+  contents: read
+env:
+  PYTHON_VERSION: "3.11"
+  SOURCE_SHA: ${{ github.sha }}
+jobs:
+  detect:
+    runs-on: ubuntu-24.04
+    outputs:
+      need_build: ${{ steps.changed.outputs.need_build }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+      - id: changed
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          SOURCE_SHA: ${{ github.sha }}
+        run: python3 changed_files.py --git "$BASE_SHA" "$SOURCE_SHA"
+  quality:
+    needs: [detect]
+    if: needs.detect.outputs.need_build == 'yes'
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+      - run: |
+          python3 -m pip install ruff==0.9.10 pre-commit==4.1.0
+      - run: |
+          pre-commit run --all-files
+  unit:
+    needs: [detect]
+    if: needs.detect.outputs.need_build == 'yes'
+    runs-on: ubuntu-24.04
+    container:
+      image: python:3.11.14-bookworm
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - run: |
+          python3 -m unittest -v
+  build:
+    needs: [detect, unit, quality]
+    if: needs.detect.outputs.need_build == 'yes'
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+      - run: |
+          mkdir -p build &&
+          c++ -std=c++11 summary.cpp -o build/native_sum &&
+          ./build/native_sum
+      - run: |
+          python3 package_artifact.py
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: mini-${{ runner.arch }}-${{ github.run_id }}-${{ github.run_attempt }}
+          path: dist/package.tar.gz
+          if-no-files-found: error
+  smoke:
+    needs: [detect, build]
+    if: needs.detect.outputs.need_build == 'yes'
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: mini-${{ runner.arch }}-${{ github.run_id }}-${{ github.run_attempt }}
+          path: incoming
+      - run: |
+          python3 smoke_artifact.py incoming/package.tar.gz

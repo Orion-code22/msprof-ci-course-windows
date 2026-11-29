@@ -1,0 +1,30 @@
+{
+  "date": "2026-11-28",
+  "generator": "Built-in imagegen",
+  "assets": [
+    {
+      "lesson": 3,
+      "key": "runner-workspace",
+      "path": "assets/illustrations/runner-workspace.png",
+      "caption": "把Runner想成刚准备好的工作台：checkout把文档放进工作区，setup-python单独提供解释器，然后才运行profiler。图中的20是教学预期，不是运行证据。",
+      "kind": "AI生成的概念类比图，非实际CI截图",
+      "sha256": "7b3a67a76ee9eea33a6b944cf0dc4e399573cb31d279722e13f1e3d31c609386"
+    },
+    {
+      "lesson": 10,
+      "key": "image-and-container",
+      "path": "assets/illustrations/image-and-container.png",
+      "caption": "左边工具箱比喻镜像，右边两个透明工作区比喻分别启动的容器。容器是运行实例；它们共享宿主内核，这张类比图不表示每个容器都有一台独立虚拟机。",
+      "kind": "AI生成的概念类比图，非实际CI截图",
+      "sha256": "67ce90d25c0ff5a2016d1dc937dc498b3498e9b8913ee56eb53639b46e1a537a"
+    },
+    {
+      "lesson": 12,
+      "key": "artifact-handoff",
+      "path": "assets/illustrations/artifact-handoff.png",
+      "caption": "左桌完成构建，把所需文件和来源记录装进包；中间货架比喻平台制品服务；右桌只取得包，不共享左桌的工作目录。",
+      "kind": "AI生成的概念类比图，非实际CI截图",
+      "sha256": "db7af802fb99fc93d2aa542ba26363fdd6f84be0a611cbcc1c0d33ab5037ce75"
+    }
+  ]
+}
